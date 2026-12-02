@@ -6,9 +6,11 @@ test_that("five-year district cells preserve mutually exclusive race and adult t
   # 35 non-Hispanic White, 30 Black alone, and 25 Hispanic of any race.
   # The national seed splits the district's 180 Hispanic Black-alone people
   # across ages, so only the White and Hispanic counts are fixed in each cell.
+  # With asian = TRUE, 15 are Asian alone, 54 of them Hispanic in each district.
+  expected_survey <- "acs5"
   local_mocked_bindings(get_acs = function(geography, state, year, survey, variables) {
     expect_identical(geography, "congressional district")
-    expect_identical(survey, "acs5")
+    expect_identical(survey, expected_survey)
     expect_equal(year, 2024)
     expect_equal(anyDuplicated(variables), 0L)
     table <- sub("_.*", "", variables)
@@ -16,7 +18,7 @@ test_that("five-year district cells preserve mutually exclusive race and adult t
     estimates <- numeric(length(variables))
     # Place the adult race count in the first fine age bin of each coarse
     # group. The remaining fine bins contain zero within this fixture.
-    by_table <- c(B01001A = 40, B01001B = 30, B01001H = 35, B01001I = 25)
+    by_table <- c(B01001A = 40, B01001B = 30, B01001D = 15, B01001H = 35, B01001I = 25)
     first_lines <- c(3:7, 9, 11, 12, 14, 18:22, 24, 26, 27, 29)
     pick <- table %in% names(by_table) & line %in% first_lines
     estimates[pick] <- by_table[table[pick]]
@@ -25,6 +27,8 @@ test_that("five-year district cells preserve mutually exclusive race and adult t
     estimates[variables == "B15001_001"] <- 1000
     estimates[variables == "B03002_004"] <- 360
     estimates[variables == "B03002_014"] <- 180
+    estimates[variables == "B03002_006"] <- 216
+    estimates[variables == "B03002_016"] <- 54
     geos <- if (is.null(state)) c("0200", "3615", "36ZZ", "1198", "7298") else
       switch(state, AK = "0200", NY = c("3615", "36ZZ"))
     do.call(rbind, lapply(geos, function(geo) {
@@ -51,6 +55,30 @@ test_that("five-year district cells preserve mutually exclusive race and adult t
   nationwide <- get_acs_race_cells(2024)
   expect_setequal(nationwide$cd, c("AK-01", "NY-15"))
   expect_equal(nrow(nationwide), 80L)
+
+  # One-year estimates with a separate Asian group
+  expected_survey <- "acs1"
+  with_asian <- get_acs_race_cells(2024, states = c("NY", "AK"), dataset = "acs1", asian = TRUE)
+  expect_identical(levels(with_asian$race), c("White", "Black", "Hispanic", "Asian", "Other"))
+  expect_equal(nrow(with_asian), 100L)
+  keep <- with_asian$race %in% names(fixed)
+  expect_equal(with_asian$count[keep], unname(fixed[as.character(with_asian$race[keep])]), tolerance = 1e-8)
+  # The Asian split leaves the Black allocation unchanged and stays within Black + Asian + Other
+  expect_equal(with_asian$count[with_asian$race == "Black"], cells$count[cells$race == "Black"])
+  rest <- with_asian[with_asian$race %in% c("Black", "Asian", "Other"), ]
+  expect_equal(as.numeric(tapply(rest$count, rest[c("cd", "age", "female")], sum)), rep(40, 20))
+  expect_true(all(with_asian$count[with_asian$race == "Asian"] <= 15))
+  expect_equal(as.numeric(tapply(with_asian$count, with_asian$cd, sum)), c(1000, 1000))
+})
+
+test_that("suppressed one-year cells stop with the affected districts", {
+  local_mocked_bindings(get_acs = function(geography, state, year, survey, variables) {
+    estimates <- rep(1, length(variables))
+    estimates[variables == "B01001B_007"] <- NA
+    data.frame(GEOID = "3615", variable = variables, estimate = estimates)
+  }, .package = "ccesMRPprep")
+  expect_error(get_acs_race_cells(2024, states = "NY", dataset = "acs1"), "acs1.*NY-15")
+  expect_error(get_acs_race_cells(2024, dataset = "acs3"))
 })
 
 test_that("the complete raw code vector warns and returns its original observations", {
