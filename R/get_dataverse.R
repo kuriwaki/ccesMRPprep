@@ -305,8 +305,8 @@ dataverse_file_cached <- function(filename, dataset, server, version, use_cache)
 #'
 #' The version is used to resolve the file by name, but the returned raw-file
 #' request is the same shape that \code{dataverse} uses for its disk cache.
-#' If the requested cumulative feather filename is stale, this accepts a single
-#' \code{(cces_)cumulative_*.feather} file in the resolved Dataverse version.
+#' If a cumulative Stata or Feather filename is stale, accept a single
+#' cumulative file of the same format in the resolved Dataverse version.
 #'
 #' @examples
 #' \dontrun{
@@ -347,11 +347,14 @@ dataverse_file_request <- function(filename, dataset, server, version, use_cache
   file_ids <- vapply(files, function(x) x[["dataFile"]][["id"]], integer(1))
   file_match <- which(file_labels %in% filename)
 
-  if (!length(file_match) && grepl("^(cces_)?cumulative_.*\\.feather$", filename)) {
-    file_match <- grep("^(cces_)?cumulative_.*\\.feather$", file_labels)
+  # Only the optional survey prefix and the ending year can change.
+  cumulative <- "^(cces_|ces_)?cumulative_2006-[0-9]{4}"
+  if (!length(file_match) && grepl(glue("{cumulative}\\.(dta|feather)$"), filename)) {
+    extension <- sub(".*\\.", "", filename)
+    file_match <- grep(glue("{cumulative}\\.{extension}$"), file_labels)
     if (length(file_match) != 1) {
       stop(glue(
-        "File not found: {filename}. Expected exactly one cumulative feather file, found {length(file_match)}."
+        "File not found: {filename}. Expected exactly one cumulative {extension} file, found {length(file_match)}."
       ))
     }
   }

@@ -30,7 +30,7 @@ The ACS is the main dataset used for post-stratification in MRP because of its w
    * There are three are three-way interactions of some demographic variables but not more than that. 
    * The ACS provides thousands of cell counts, but only a subset of them are useful for MRP because cells for MRP must form a partition of the population (i.e., exclusive and exhaustive categories). I describe several important combinations below.
    * See the synthetic imputation page  (`vignette("synth", package = "synthjoint")`) in this package to see how this restriction could be relaxed.
-6. Some of the partition counts are __not perfect partitions__. For example, some of the variable codes I define below _exclude_ people aged 18-24, include non-citizens, or double-count African Americans who also identify as Hispanic/Latino. These introduce some error into the post-stratification.
+6. The race tables in `acscodes_age_sex_race` and `acscodes_sex_educ_race` count Hispanic people outside White alone twice. The education tables also exclude people under age 25.
 
 This package and vignette goes into more detail about these limitations and the nature of the data that is available.
 
@@ -45,6 +45,8 @@ If you are in a hurry or want something to start with, here are three partitions
 
 See their help pages for more information and their limitations.
 
+
+For mutually exclusive adult counts by district, age and sex, use `get_acs_race_cells(year = 2024, states = "PA")`. It assigns Hispanic adults of any race to one group and splits the rest into White, Black and Other. Use `asian = TRUE` to separate Asian adults from Other. The ACS reports race and Hispanic origin together only for all ages combined, so the function estimates the split by age and sex using the 2020 Census.
 
 ### Collapsing variable codes
 
