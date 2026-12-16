@@ -347,9 +347,11 @@ dataverse_file_request <- function(filename, dataset, server, version, use_cache
   file_ids <- vapply(files, function(x) x[["dataFile"]][["id"]], integer(1))
   file_match <- which(file_labels %in% filename)
 
-  if (!length(file_match) && grepl("^(cces_)?cumulative_.*\\.(dta|feather)$", filename)) {
+  # Only the optional survey prefix and the ending year can change.
+  cumulative <- "^(cces_|ces_)?cumulative_2006-[0-9]{4}"
+  if (!length(file_match) && grepl(glue("{cumulative}\\.(dta|feather)$"), filename)) {
     extension <- sub(".*\\.", "", filename)
-    file_match <- grep(glue("^(cces_)?cumulative_.*\\.{extension}$"), file_labels)
+    file_match <- grep(glue("{cumulative}\\.{extension}$"), file_labels)
     if (length(file_match) != 1) {
       stop(glue(
         "File not found: {filename}. Expected exactly one cumulative {extension} file, found {length(file_match)}."
