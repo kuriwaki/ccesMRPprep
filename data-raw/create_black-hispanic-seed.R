@@ -39,7 +39,7 @@ race_hispanic_seed <- dhc |>
 stopifnot(nrow(race_hispanic_seed) == 18,
           all(is.finite(c(race_hispanic_seed$log_odds_ratio, race_hispanic_seed$log_odds_ratio_asian))))
 
-# Paste into `black_hispanic_seed` and `asian_hispanic_seed` in R/get_acs-race-cells.R
+# Paste both columns into `race_seed` in R/get_acs-race-cells.R
 # (male ages, then female ages)
 dput(round(race_hispanic_seed$log_odds_ratio, 2))
 dput(round(race_hispanic_seed$log_odds_ratio_asian, 2))
